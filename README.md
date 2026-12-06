@@ -54,8 +54,8 @@ brings it back.
 1. Download `Sidechain-x.y.z.zip` from the
    [latest release](https://github.com/sudoLuko/sidechain/releases/latest).
 2. Unzip it and drag **Sidechain.app** into your Applications folder.
-3. Open it. A microphone icon appears in the menu bar. The first time, macOS asks you
-   to confirm opening an app downloaded from the internet.
+3. Open it. The first time, macOS asks you to confirm opening an app downloaded from
+   the internet. A microphone icon then appears in the menu bar.
 
 The app is signed with a Developer ID and notarized by Apple. It is a universal build
 for Apple Silicon and Intel Macs.
@@ -86,7 +86,7 @@ Apps appear in the ignore list after they have used the mic once.
 | --- | --- |
 | **macOS** | Built for 14.2 and later. Tested on macOS 26.6 only; older versions are unverified. |
 | **Macs** | Apple Silicon and Intel. Tested on Apple Silicon only. |
-| **Voice input** | Any app that opens the microphone. Confirmed with Claude Code and Codex voice input. |
+| **Voice input** | Any app that opens the microphone. Confirmed with voice input in Claude Code, the Claude desktop app and Codex. |
 | **Players** | Anything that appears in the system's Now Playing. Tested with music playing in a browser. |
 | **Headphones** | Any. The wait before resuming applies to Bluetooth headsets; with other outputs the resume comes sooner. |
 
