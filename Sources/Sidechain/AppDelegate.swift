@@ -248,7 +248,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         let symbolNames: [String]
         if paused != nil {
-            symbolNames = ["mic.badge.pause", "mic.slash.fill"]
+            // A crossed-out mic would read as "muted", so use a plain pause symbol.
+            symbolNames = ["pause.circle.fill", "pause.fill"]
         } else if monitor.isMicActive {
             symbolNames = ["mic.fill"]
         } else {
