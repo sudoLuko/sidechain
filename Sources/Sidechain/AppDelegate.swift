@@ -127,11 +127,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         guard !ordered.isEmpty else {
-            let empty = NSMenuItem(title: "No app has used the mic yet", action: nil, keyEquivalent: "")
+            let empty = NSMenuItem(title: "Apps appear here after they use the mic", action: nil, keyEquivalent: "")
             empty.isEnabled = false
             menu.addItem(empty)
             return
         }
+
+        let header = NSMenuItem(title: "Tick an app to keep music playing while it uses the mic",
+                                action: nil, keyEquivalent: "")
+        header.isEnabled = false
+        menu.addItem(header)
+        menu.addItem(.separator())
 
         for identity in ordered {
             var title = names[identity] ?? identity
