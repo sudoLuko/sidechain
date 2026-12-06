@@ -6,7 +6,8 @@
 
 <p align="center">
   <strong>Pauses your music while your mic is on. Resumes it when you're done.</strong><br>
-  A tiny menu-bar app for macOS.
+  A tiny menu-bar app for macOS.<br>
+  Built for dictating to coding agents.
 </p>
 
 <p align="center">
