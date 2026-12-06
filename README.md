@@ -201,6 +201,8 @@ certificate and stored notary credentials; see the comments at the top of the sc
 ## Roadmap
 
 - A shorter gap before the music resumes.
+- Pausing only when it helps: when the mic and the sound share a Bluetooth headset, or the
+  music is on the Mac's speakers.
 - Adding apps to the ignore list before they have used the mic.
 - A Homebrew install.
 - Update checks.
