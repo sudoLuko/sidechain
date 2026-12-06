@@ -82,6 +82,10 @@ Apps appear in the ignore list after they have used the mic once.
 
 ## Compatibility
 
+Sidechain is a small utility at an early stage. So far it has been tested on one Mac
+(Apple Silicon, macOS 26.6) with one Bluetooth headset, so expect rough edges on other
+setups.
+
 | | |
 | --- | --- |
 | **macOS** | Built for 14.2 and later. Tested on macOS 26.6 only; older versions are unverified. |
