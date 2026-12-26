@@ -113,12 +113,14 @@ another.
 **Why does the music take a couple of seconds to come back?**
 With Bluetooth headphones, most of that time is the headset switching from call mode
 back to music mode, which takes about two seconds and is outside Sidechain's control.
-Sidechain waits for it so the music doesn't return distorted.
+Sidechain waits for it so the music doesn't return distorted. After dictating in Firefox
+it can take about 11 seconds, because Firefox can hold the headphones in call mode for
+about 10 seconds after it stops listening.
 
 **I hear a split second of distorted audio before the pause. Is that a bug?**
 No. The headphones switch to call mode within a tenth of a second of the mic opening,
-and the pause lands about a quarter of a second after. The gap between the two is
-audible.
+and the pause lands a moment later, usually within a quarter of a second. The gap
+between the two is audible.
 
 **My music stays paused during a call or meeting.**
 An app that holds the mic open keeps the music paused the whole time. Tick that app
@@ -147,6 +149,11 @@ Sidechain writes a short log of what it saw and did. To read the last hour:
 
     /usr/bin/log show --last 1h --predicate 'subsystem == "com.sudoluko.sidechain"'
 
+macOS may discard that log within a day, so Sidechain also keeps its own history in
+`~/Library/Logs/Sidechain/history.jsonl`: one line per stretch of mic use, with the apps
+that used the mic, whether music was paused and resumed, and how long each took. To
+summarize it, run `SidechainCLI --report` from a source build.
+
 ## Limits
 
 - **It relies on a private Apple framework** (MediaRemote) to pause and play, reached
@@ -159,17 +166,25 @@ Sidechain writes a short log of what it saw and did. To read the last hour:
 
 ## Privacy
 
-Sidechain never opens the microphone, records nothing, and makes no network
+Sidechain never opens the microphone, records no audio, and makes no network
 connections. Its settings (the switches and the ignore list) are stored locally in
 macOS preferences. There is no analytics or telemetry.
+
+It keeps a history of when apps used the mic and what it did about it, on your Mac only
+(see *Troubleshooting*). The history holds app names, times and durations, never audio or
+what you were listening to, and takes up at most about 2 MB. To turn it off, run this
+and reopen Sidechain:
+
+    defaults write com.sudoluko.sidechain recordHistory -bool false
 
 ## Uninstall
 
 1. Untick **Launch at Login** if you turned it on, then choose **Quit Sidechain**.
 2. Delete **Sidechain.app** from Applications.
-3. Optionally remove its settings:
+3. Optionally remove its settings and history:
 
        defaults delete com.sudoluko.sidechain
+       rm -r ~/Library/Logs/Sidechain
 
 ## Build from source
 
@@ -185,8 +200,10 @@ Development commands:
 
     swift test                                 # the pause/resume rules
     swift build && .build/debug/SidechainCLI   # print who is capturing the mic; --act to pause/resume too
+    .build/debug/SidechainCLI --report 7       # summarize the app's last 7 days, problems included
     swiftc -O Tools/micprobe.swift -o .build/micprobe
     .build/micprobe open macbook 4             # open an input device for 4 s, as a test trigger
+    scripts/live-test.sh "MacBook Pro Microphone"  # real pauses and resumes against a silent test player
 
 `scripts/release.sh` produces the signed, notarized zip. It needs a Developer ID
 certificate and stored notary credentials; see the comments at the top of the script.
@@ -194,14 +211,17 @@ certificate and stored notary credentials; see the comments at the top of the sc
 ## How it works
 
 - **`MicMonitor`** reads CoreAudio process objects to see which processes are capturing
-  input. It is woken by device-level "is running" events and polls every half second
-  while anything is capturing.
+  input from a mic; recording the Mac's own sound output does not count. It is woken by
+  device-level "is running" events and polls every half second while anything is
+  capturing.
 - **`NowPlayingBridge`** sends explicit pause and play commands, never a toggle, to the
-  system's Now Playing app.
+  system's Now Playing app, checks that the player obeyed, and tries once more if not.
+  It keeps one `osascript` process started and waiting, so that a pause goes out at once.
 - **`PauseCoordinator`** holds the rules: pause only if something is playing; resume
   only what it paused, once the mic has stayed free for a second and the output device
   is back at a music sample rate. It contains no audio or UI code and is covered by
   unit tests.
+- **`HistoryLog`** and **`HistoryReport`** keep and summarize the local history.
 
 ## Roadmap
 

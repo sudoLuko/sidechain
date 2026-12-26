@@ -15,6 +15,10 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS"
 cp .build/release/Sidechain "$APP/Contents/MacOS/Sidechain"
 cp Support/Info.plist "$APP/Contents/Info.plist"
+# Lets the history file tell local builds apart.
+if COMMIT="$(git describe --always --dirty --exclude '*' 2>/dev/null)"; then
+  /usr/libexec/PlistBuddy -c "Add :SidechainCommit string $COMMIT" "$APP/Contents/Info.plist"
+fi
 mkdir -p "$APP/Contents/Resources"
 cp -R Support/Resources/. "$APP/Contents/Resources/"
 

@@ -14,6 +14,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         static let knownNames = "knownClientNames"
         /// [String]: identities, most recently seen first.
         static let recent = "recentClients"
+        /// Bool: keep the history file. No menu item; set it with `defaults write`.
+        static let recordHistory = "recordHistory"
     }
 
     private static let recentLimit = 12
@@ -21,6 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private let monitor = MicMonitor()
     private let coordinator = PauseCoordinator(media: NowPlayingBridge())
+    private let history = HistoryLog()
     private let defaults = UserDefaults.standard
     private let logger = Logger(subsystem: "com.sudoluko.sidechain", category: "App")
 
@@ -40,6 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         defaults.register(defaults: [
             DefaultsKey.enabled: true,
             DefaultsKey.autoResume: true,
+            DefaultsKey.recordHistory: true,
         ])
 
         setUpStatusItem()
@@ -47,19 +51,48 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         coordinator.isEnabled = defaults.bool(forKey: DefaultsKey.enabled)
         coordinator.autoResume = defaults.bool(forKey: DefaultsKey.autoResume)
         coordinator.onChange = { [weak self] in self?.updateUI() }
+        coordinator.onSession = { [weak self] in self?.record(.session($0)) }
+        record(.start(build: Self.buildLabel, macOS: ProcessInfo.processInfo.operatingSystemVersionString))
 
         monitor.ignoredIdentities = ignored
         monitor.onActiveChange = { [weak self] active in
-            self?.coordinator.micStateChanged(active: active)
+            guard let self else { return }
+            self.coordinator.micStateChanged(active: active, apps: self.appsOnMic)
         }
         monitor.onClientsChange = { [weak self] in
-            self?.rememberClients()
-            self?.updateUI()
+            guard let self else { return }
+            self.rememberClients()
+            self.coordinator.noteApps(self.appsOnMic)
+            self.updateUI()
         }
         monitor.start()
         updateUI()
         let ignoredList = ignored.sorted().joined(separator: ",")
         logger.notice("Sidechain started; enabled=\(self.coordinator.isEnabled, privacy: .public) ignored=[\(ignoredList, privacy: .public)]")
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        record(.quit(holdingPause: coordinator.pausedPlayer != nil))
+    }
+
+    // MARK: - History
+
+    /// Version, plus the commit for a build made by scripts/make-app.sh.
+    private static var buildLabel: String {
+        let info = Bundle.main.infoDictionary ?? [:]
+        let version = info["CFBundleShortVersionString"] as? String ?? "?"
+        guard let commit = info["SidechainCommit"] as? String else { return version }
+        return "\(version) (\(commit))"
+    }
+
+    private var appsOnMic: [String] {
+        let ignoredNow = ignored
+        return monitor.clients.map(\.identity).filter { !ignoredNow.contains($0) }
+    }
+
+    private func record(_ entry: HistoryEntry) {
+        guard defaults.bool(forKey: DefaultsKey.recordHistory) else { return }
+        history.append(entry)
     }
 
     // MARK: - Menu

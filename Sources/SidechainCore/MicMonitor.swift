@@ -164,8 +164,8 @@ public final class MicMonitor {
 
     private func refresh() {
         guard started else { return }
-        let capturing = capturingProcesses()
         let anyDeviceRunning = deviceListeners.keys.contains { isRunning(device: $0) }
+        let capturing = capturingProcesses(anyMicRunning: anyDeviceRunning)
         setPolling(anyDeviceRunning || !capturing.isEmpty)
 
         if capturing != clients {
@@ -214,10 +214,22 @@ public final class MicMonitor {
         (uint32(device, kAudioDevicePropertyDeviceIsRunningSomewhere) ?? 0) != 0
     }
 
-    private func capturingProcesses() -> [CaptureClient] {
+    /// Recording the Mac's own sound output through an audio tap also counts as "running
+    /// input", but opens no input device. Siri's listener does that whenever something
+    /// plays on the built-in speakers. In testing on macOS 26.6 a process on a real mic
+    /// listed that device. One that lists none is still believed while a mic is running,
+    /// in case an app reaches the mic through a device it keeps private.
+    static func isUsingMic(inputDevices: [AudioObjectID], anyMicRunning: Bool) -> Bool {
+        !inputDevices.isEmpty || anyMicRunning
+    }
+
+    private func capturingProcesses(anyMicRunning: Bool) -> [CaptureClient] {
+        let devicesAddr = Self.address(kAudioProcessPropertyDevices, scope: kAudioObjectPropertyScopeInput)
         var result: [CaptureClient] = []
         for object in objectIDs(system, Self.address(Self.processObjectList)) {
-            guard (uint32(object, Self.processIsRunningInput) ?? 0) != 0 else { continue }
+            guard (uint32(object, Self.processIsRunningInput) ?? 0) != 0,
+                  Self.isUsingMic(inputDevices: objectIDs(object, devicesAddr), anyMicRunning: anyMicRunning)
+            else { continue }
             result.append(client(for: object))
         }
         return result.sorted { ($0.identity, $0.pid) < ($1.identity, $1.pid) }
