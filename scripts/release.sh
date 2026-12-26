@@ -30,6 +30,12 @@ BINARY=".build/apple/Products/Release/$EXECUTABLE"
 rm -rf "$OUT"
 mkdir -p "$APP/Contents/MacOS"
 cp "$BINARY" "$APP/Contents/MacOS/$EXECUTABLE"
+# The debug symbols hold the full paths of the files on the Mac that built them.
+strip -S "$APP/Contents/MacOS/$EXECUTABLE"
+if strings -a - "$APP/Contents/MacOS/$EXECUTABLE" | grep -F "$HOME"; then
+    echo "The binary still contains paths from this Mac (above). Stopping." >&2
+    exit 1
+fi
 cp Support/Info.plist "$APP/Contents/Info.plist"
 if [ -d Support/Resources ]; then
     mkdir -p "$APP/Contents/Resources"
